@@ -24,10 +24,22 @@ runs:
       uses: actions/setup-node@v4
       with:
         node-version-file: .nvmrc
+        # @kodebox-io 패키지는 GitHub Packages 에서 받는다. 이 두 값을 주면 setup-node 가 러너 임시 폴더에
+        # NODE_AUTH_TOKEN 을 읽는 npm 설정 파일을 만들고 NPM_CONFIG_USERCONFIG 로 가리킨다(yarn 1 도 읽는다).
+        # scope 를 줬으므로 다른 패키지는 지금처럼 기본 registry 에서 받는다.
+        # 토큰을 저장소의 .npmrc 에 적지 않는 이유: yarn 1 은 .npmrc 가 읽는 환경변수가 없으면
+        # 설치 자체를 거부해서, 토큰을 ~/.npmrc 에 둔 개발자 PC 의 yarn install 이 모두 깨진다.
+        registry-url: https://npm.pkg.github.com
+        scope: "@kodebox-io"
 
+    # 잡의 GITHUB_TOKEN 으로 @kodebox-io 패키지를 받는다. 잡에 packages: read 권한이 있어야 한다
+    # (permissions 를 따로 좁히지 않은 잡은 기본 권한에 들어 있다). 패키지 쪽에서도 이 저장소의
+    # Actions 에 읽기 권한을 줘야 한다(패키지 설정 → Manage Actions access).
     - name: Install ZUZU dependencies
       if: inputs.install-zuzu-dependencies == 'true' && steps.cache-yarn.outputs.cache-hit != 'true'
       shell: bash
+      env:
+        NODE_AUTH_TOKEN: ${{ github.token }}
       run: |
         ./zz deps_react
 
